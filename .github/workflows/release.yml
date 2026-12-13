@@ -1,0 +1,34 @@
+name: Publish WebPPTX
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: webpptx-nightly
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check CLI
+        run: python3 webpptx.py --help
+
+      - name: Publish standalone script
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view nightly >/dev/null 2>&1; then
+            gh release upload nightly webpptx.py --clobber
+            gh release edit nightly --notes "Built from $GITHUB_SHA"
+          else
+            gh release create nightly webpptx.py --target "$GITHUB_SHA" \
+              --title "WebPPTX nightly" --notes "Built from $GITHUB_SHA"
+          fi
